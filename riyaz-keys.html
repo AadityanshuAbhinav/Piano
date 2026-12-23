@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Riyaz keys</title>
+<meta name="claude:search" content="An ad-free piano practice web app with an on-screen keyboard that lights up from a USB MIDI keyboard. It has a note-finding quiz, raga and scale drills that wait for the right note, a notation player where you paste notes in letters or sargam and practise line by line, a metronome, and a listen mode that hears a sung or played melody and writes down its notes. Similar to a falling-notes piano tutor or a riyaz practice app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f2ea,#15110e);--ink:light-dark(#1d1a16,#f1ebe0);--mute:light-dark(#655d52,#b5ab9d);--card:light-dark(#fffdf8,#211b17);--line:light-dark(#ded5c4,#3b322b);--felt:#8e1b2c;--acc:#c42a43;--ok:#1f8a5b;--bad:#c23a2b;--wood:#2a1d15}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0}
+.in{max-width:1100px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+select,input[type=number],input[type=text],textarea{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--felt);color:#fff3ee;padding:22px 0 18px}
+.top .in{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+.top h1{font-size:clamp(32px,6vw,48px);font-weight:700}
+.top p{margin:6px 0 0;color:#f6d6d0;max-width:60ch}
+.midi{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.midi button{background:#fff3ee;color:#5e0f1c;border:0;font-weight:500}
+#mstat{font-size:13px;color:#f6d6d0;max-width:42ch}
+</style>
+<header class="top"><div class="in">
+<div><h1>Riyaz keys</h1><p>Practise notes, scales and songs in letters or sargam. No ads, no account, works offline once loaded.</p></div>
+<div class="midi"><button id="midi" type="button">Connect keyboard (USB)</button><span id="mstat" aria-live="polite">Tap the keys on screen, or connect your keyboard.</span></div>
+</div></header>
+
+<style>
+.stage{background:var(--felt);padding:0 0 22px}
+.kbwrap{background:var(--wood);padding:14px 10px 12px;border-radius:14px}
+#kb{position:relative;height:clamp(150px,30vw,230px);user-select:none;-webkit-user-select:none;touch-action:none}
+#kb .w{position:absolute;top:0;bottom:0;background:#fbf8f1;border:1px solid var(--wood);border-radius:0 0 7px 7px;display:flex;align-items:flex-end;justify-content:center;padding:0 1px 8px;color:#5b4b3d;font:500 12px/1.15 Inter,sans-serif;text-align:center;overflow:hidden;cursor:pointer}
+#kb .b{position:absolute;top:0;height:62%;background:#151110;border-radius:0 0 5px 5px;z-index:2;display:flex;align-items:flex-end;justify-content:center;padding:0 1px 6px;color:#eadfcf;font:500 11px/1.15 Inter,sans-serif;text-align:center;overflow:hidden;cursor:pointer}
+#kb .mid::after{content:"";position:absolute;top:10px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#b9a892}
+#kb .next{box-shadow:inset 0 -12px 0 #2fb37a}
+#kb .on{background:var(--acc);color:#fff}
+#kb .bad{background:var(--bad);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;color:#fff3ee;font-size:15px}
+.bar select{background:#fff3ee;color:#3d0a14;border:0}
+.bar button{background:transparent;color:#fff3ee;border-color:#c86b78;padding:0 12px}
+.grp{display:flex;align-items:center;gap:6px}
+#range{min-width:7.5em;text-align:center}
+</style>
+<section class="stage"><div class="in">
+<div class="kbwrap"><div id="kb" role="group" aria-label="Piano keyboard, two octaves"></div></div>
+<div class="bar">
+<div class="grp"><button id="odown" type="button" aria-label="Octave down">‹</button><span id="range">C4 to C6</span><button id="oup" type="button" aria-label="Octave up">›</button></div>
+<label>Labels <select id="label"><option value="l">Letters</option><option value="s">Sargam</option><option value="b">Both</option><option value="o">Off</option></select></label>
+<label>Sa = <select id="tonic"></select></label>
+<label><input type="checkbox" id="sustain"> Long notes</label>
+<label><input type="checkbox" id="any"> Any octave counts</label>
+<label><input type="checkbox" id="echo"> App also sounds keyboard notes</label>
+</div>
+</div></section>
+
+<style>
+.met{border-bottom:1px solid var(--line);padding:14px 0}
+.met .in{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.met h2{font-size:18px}
+#bpm{width:5.5em;text-align:center}
+#beats-dots{display:flex;gap:8px}
+#beats-dots i{width:14px;height:14px;border-radius:50%;background:var(--line);display:block}
+#beats-dots i.lit{background:var(--acc)}
+#metgo[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+</style>
+<section class="met"><div class="in">
+<h2>Metronome</h2>
+<div class="grp"><button id="bdown" type="button" aria-label="Slower">−</button><input type="number" id="bpm" min="30" max="240" step="1" aria-label="Beats per minute"><button id="bup" type="button" aria-label="Faster">+</button><span>bpm</span></div>
+<label>Beats <select id="beats"><option>2</option><option>3</option><option>4</option><option>6</option></select></label>
+<button id="metgo" type="button" aria-pressed="false">Start</button>
+<div id="beats-dots" aria-hidden="true"></div>
+</div></section>
+
+<style>
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 14px}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:28px}
+.panel h2{font-size:24px;margin-bottom:6px}
+.sub{color:var(--mute);margin:0 0 14px;max-width:70ch}
+.big{font:700 clamp(36px,8vw,56px)/1.05 Outfit,sans-serif;margin:6px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.stats{display:flex;flex-wrap:wrap;gap:24px;margin-top:8px}
+.stats b{display:block;font:700 28px Outfit,sans-serif}
+.stats span{color:var(--mute);font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.chip{padding:6px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-weight:500;font-size:15px}
+.chip.done{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--mute)}
+.chip.now{background:#2fb37a;border-color:#2fb37a;color:#fff}
+.fb{min-height:24px;font-weight:500}
+.okc{color:var(--ok)}.badc{color:var(--bad)}
+.cap{font-family:Outfit,sans-serif;font-size:20px;margin:8px 0 0}
+textarea{width:100%;min-height:150px;padding:10px;font:15px/1.5 ui-monospace,Menlo,monospace}
+.err{color:var(--bad);font-size:14px;min-height:20px}
+details{margin-top:14px;color:var(--mute);font-size:15px}
+details code{background:var(--bg);padding:1px 5px;border-radius:5px;color:var(--ink)}
+</style>
+<main class="in">
+<div class="tabs" role="tablist">
+<button class="tab" role="tab" data-mode="play" type="button">Free play</button>
+<button class="tab" role="tab" data-mode="quiz" type="button">Note quiz</button>
+<button class="tab" role="tab" data-mode="scale" type="button">Scales and ragas</button>
+<button class="tab" role="tab" data-mode="song" type="button">Song practice</button>
+<button class="tab" role="tab" data-mode="listen" type="button">Listen</button>
+</div>
+
+<section class="panel" id="p-play">
+<h2>Free play</h2>
+<p class="sub">Play on screen or on your keyboard and watch the notes light up with their names. Use your computer keys too: A W S E D F T G Y H U J K play one octave from the left-hand C.</p>
+<p class="big" id="lastn">—</p>
+</section>
+
+<section class="panel" id="p-quiz" hidden>
+<h2>Note quiz</h2>
+<p class="sub">Find the named note in any octave. Wrong answers show the right key. The label setting above chooses letters, sargam or a mix.</p>
+<p class="big" id="qn">C</p>
+<p class="fb" id="qf" aria-live="polite"></p>
+<div class="row"><button id="qskip" type="button">Skip</button></div>
+<div class="stats"><div><b id="qs">0</b><span>score</span></div><div><b id="qst">0</b><span>streak</span></div><div><b id="qb">0</b><span>best streak</span></div></div>
+</section>
+
+<section class="panel" id="p-scale" hidden>
+<h2>Scales and ragas</h2>
+<p class="sub">The green key is the next note. The drill waits until you play it, counting mistakes. Sa follows the setting above.</p>
+<div class="row"><label>Scale <select id="scale"></select></label><label>Direction <select id="dir"><option value="up">Up (aaroh)</option><option value="down">Down (avroh)</option><option value="both">Up and down</option></select></label><button id="screstart" type="button">Restart</button><button id="scplay" type="button">Hear it</button></div>
+<div class="chips" id="scseq"></div>
+<p class="fb" id="scstat" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="p-song" hidden>
+<h2>Song practice</h2>
+<p class="sub">Paste notation and practise one line at a time; the app waits for each right note. Lines with lyrics show as captions for the notes below them.</p>
+<div class="row"><label>Saved <select id="songs"></select></label><label>Format <select id="fmt"><option value="l">Letters (C C# Bb, + = higher)</option><option value="s">Sargam (S r R g G m M P d D n N)</option></select></label></div>
+<textarea id="stext" spellcheck="false" aria-label="Notation"></textarea>
+<div class="row"><input type="text" id="sname" placeholder="Song name" aria-label="Song name"><button id="ssave" type="button">Save</button><button id="sdel" type="button">Delete</button><button id="sload" type="button">Use this notation</button></div>
+<p class="err" id="serr" aria-live="polite"></p>
+<p class="cap" id="scap"></p>
+<div class="chips" id="sseq"></div>
+<p class="fb" id="sstat" aria-live="polite"></p>
+<div class="row"><button id="sprev" type="button">‹ Line</button><button id="srestart" type="button">Restart line</button><button id="snext" type="button">Line ›</button><button id="splay" type="button">Hear line</button></div>
+<details><summary>How to write notation</summary>
+<p>Letters: <code>C D E F G A B</code>, with <code>#</code> for sharp and <code>b</code> for flat (<code>C# Bb</code>). Add <code>+</code> for the next octave up and <code>-</code> for one down (<code>C+ D#+ G-</code>). Plain letters sit in the left octave of the keyboard.</p>
+<p>Sargam: lowercase means komal and capital means shuddh (<code>r g d n</code> vs <code>R G D N</code>); <code>m</code> is shuddh Ma and <code>M</code> is tivra Ma. Add <code>'</code> after a note for the upper octave (<code>S'</code>) and a <code>.</code> before it for the lower octave (<code>.n</code>).</p>
+<p>Spaces and commas are ignored. Any line that isn't all notes is treated as a lyric caption.</p>
+</details>
+</section>
+
+<style>
+.meter{position:relative;height:10px;background:var(--line);border-radius:5px;max-width:360px;margin:6px 0}
+.meter::after{content:"";position:absolute;left:50%;top:-6px;width:2px;height:22px;margin-left:-1px;background:var(--mute)}
+#lneedle{position:absolute;top:-4px;left:50%;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:var(--acc)}
+#laudio{width:100%;max-width:520px;margin:8px 0}
+input[type=file]{max-width:100%;font-size:15px}
+</style>
+<section class="panel" id="p-listen" hidden>
+<h2>Listen and find notes</h2>
+<p class="sub">Sing, hum or play one note at a time and see which note it is. Each steady note is written down, ready to send to Song practice. It reads one voice or instrument at a time; a full song mix with many instruments will give unreliable notes, so humming the melody works best.</p>
+<div class="row"><button id="lmic" type="button">Use microphone</button><label>Or an audio file <input type="file" id="lfile" accept="audio/*"></label></div>
+<audio id="laudio" controls hidden></audio>
+<div class="row"><label>Speed <select id="lspeed"><option value="1">1×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select></label><label>Write as <select id="lfmt"><option value="l">Letters</option><option value="s">Sargam</option></select></label><label>Note must hold <select id="lhold"><option value="2">Short (fast songs)</option><option value="3" selected>Normal</option><option value="5">Long (fewer mistakes)</option></select></label></div>
+<p class="fb" id="lstat" aria-live="polite">Not listening.</p>
+<p class="big" id="lnote">—</p>
+<div class="meter" aria-hidden="true"><i id="lneedle"></i></div>
+<p class="sub" id="lcents">The needle shows if the note is flat (left) or sharp (right).</p>
+<textarea id="ltext" spellcheck="false" aria-label="Notes heard"></textarea>
+<div class="row"><button id="lline" type="button">New line</button><button id="lundo" type="button">Undo last note</button><button id="lclear" type="button">Clear</button><button id="lsend" type="button">Send to Song practice</button></div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const LET=['C','C#','D','D#','E','F','F#','G','G#','A','Bb','B'];
+const SAR=['S','r','R','g','G','m','M','P','d','D','n','N'];
+const SARL=['Sa','komal Re','Re','komal Ga','Ga','Ma','tivra Ma','Pa','komal Dha','Dha','komal Ni','Ni'];
+const WHITE=[0,2,4,5,7,9,11];
+const SCALES={'Bilawal (C major)':[0,2,4,5,7,9,11],'Bhairavi':[0,1,3,5,7,8,10],'Kafi':[0,2,3,5,7,9,10],'Khamaj':[0,2,4,5,7,9,10],'Yaman':[0,2,4,6,7,9,11],'Bhairav':[0,1,4,5,7,8,11],'Bhupali (pentatonic)':[0,2,4,7,9],'Natural minor':[0,2,3,5,7,8,10]};
+const SAMPLES={'Sample: Alankar 1':{f:'s',t:"Ascending\nS R G m P D N S'\nDescending\nS' N D P m G R S"},'Sample: Bhairavi aaroh-avroh':{f:'s',t:"Aaroh\nS r g m P d n S'\nAvroh\nS' n d P m g r S"},'Sample: Twinkle twinkle':{f:'l',t:"Twinkle twinkle little star\nC C G G A A G\nHow I wonder what you are\nF F E E D D C\nUp above the world so high\nG G F F E E D\nLike a diamond in the sky\nG G F F E E D"}};
+const KEY='riyazkeys.v1';
+let S={label:'b',tonic:0,oct:4,mode:'play',sustain:false,echo:false,any:true,bpm:72,beats:4,best:0,songs:{},cur:'Sample: Alankar 1',scale:'Bhairavi',dir:'both',bestScale:{}};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let ac=null;
+const A=()=>{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C()}if(ac.state==='suspended')ac.resume();return ac};
+function tone(m,v=.8,when=0){const a=A();if(!a)return;const t=Math.max(a.currentTime,when),f=440*2**((m-69)/12),len=S.sustain?3.5:1.3;const g=a.createGain(),lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(Math.min(9000,f*8),t);lp.frequency.exponentialRampToValueAtTime(Math.max(300,f*2),t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.3*v,t+.006);g.gain.exponentialRampToValueAtTime(.09*v,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+len);lp.connect(g);g.connect(a.destination);[['triangle',1,1],['sine',2,.4],['sine',3,.15],['sine',4.01,.06]].forEach(([ty,mu,am])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*mu;og.gain.value=am;o.connect(og);og.connect(lp);o.start(t);o.stop(t+len+.05)})}
+function click(when,accent){const a=A();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.frequency.value=accent?1600:1000;g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(.35,when+.002);g.gain.exponentialRampToValueAtTime(.0001,when+.05);o.connect(g);g.connect(a.destination);o.start(when);o.stop(when+.06)}
+
+const base=()=>12*(S.oct+1);
+function lab(m,mode=S.label){const pc=m%12,lo=base(),d=m-lo;const L=LET[pc]+(d>=24?'++':d>=12?'+':d<0?'-':'');const r=m-(lo+S.tonic);const s=(r<0?'.':'')+SAR[(pc-S.tonic+12)%12]+(r>=24?"''":r>=12?"'":'');return mode==='l'?L:mode==='s'?s:mode==='b'?L+'<br>'+s:''}
+const flat=m=>lab(m,S.label==='o'?'b':S.label).replace('<br>',' · ');
+
+const kb=$('#kb');
+function draw(){const lo=base(),hi=lo+24;let w=[],b=[],i=0;for(let m=lo;m<=hi;m++){if(WHITE.includes(m%12)){w.push([m,i]);i++}else b.push([m,i])}const u=100/i;kb.innerHTML=w.map(([m,k])=>`<div class="w${m===60?' mid':''}" data-m="${m}" style="left:${k*u}%;width:${u}%"><span>${lab(m)}</span></div>`).join('')+b.map(([m,k])=>`<div class="b" data-m="${m}" style="left:${k*u-u*.31}%;width:${u*.62}%"><span>${lab(m)}</span></div>`).join('');$('#range').textContent='C'+S.oct+' to C'+(S.oct+2);hintAgain()}
+const keyEl=m=>kb.querySelector(`[data-m="${m}"]`);
+function flash(m,cls,ms=250){const e=keyEl(m);if(!e)return;e.classList.add(cls);setTimeout(()=>e.classList.remove(cls),ms)}
+let hintT=null;
+function hint(t){hintT=t;hintAgain()}
+function hintAgain(){$$('#kb .next').forEach(e=>e.classList.remove('next'));if(!hintT)return;const lo=base();let ms=[];if(hintT.m!=null){if(hintT.m>=lo&&hintT.m<=lo+24)ms=[hintT.m];else ms=[...Array(25)].map((_,k)=>lo+k).filter(x=>x%12===hintT.m%12)}else if(hintT.pc!=null)ms=[...Array(25)].map((_,k)=>lo+k).filter(x=>x%12===hintT.pc);ms.forEach(m=>keyEl(m)?.classList.add('next'))}
+const same=(m,t)=>S.any?m%12===t%12:m===t;
+
+function press(m,src,v=.8){if(src==='tap'||S.echo)tone(m,v);const e=keyEl(m);if(e){e.classList.add('on');if(src!=='midi')setTimeout(()=>e.classList.remove('on'),180)}handle(m)}
+function release(m){keyEl(m)?.classList.remove('on')}
+kb.addEventListener('pointerdown',ev=>{const k=ev.target.closest('[data-m]');if(!k)return;ev.preventDefault();press(+k.dataset.m,'tap')});
+const KMAP='awsedftgyhujk';
+addEventListener('keydown',ev=>{if(ev.repeat||ev.ctrlKey||ev.metaKey||ev.altKey)return;const t=ev.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;const i=KMAP.indexOf(ev.key.toLowerCase());if(i<0)return;press(base()+i,'tap')});
+
+$('#midi').addEventListener('click',async()=>{const st=$('#mstat');A();if(!navigator.requestMIDIAccess){st.textContent='This browser has no keyboard (MIDI) support. Use Chrome on your tablet or laptop.';return}try{const acc=await navigator.requestMIDIAccess();const hook=()=>{const real=[],virt=[];acc.inputs.forEach(i=>{i.onmidimessage=onMsg;(/through/i.test(i.name)?virt:real).push(i.name)});st.textContent=real.length?'Connected: '+real.join(', ')+'. Play a key to test.':virt.length?'Only a virtual port was found ('+virt.join(', ')+'), not your keyboard. Check the USB cable, switch the keyboard on, then reload this page.':'No keyboard found. Check the USB cable and that the keyboard is on.'};hook();acc.onstatechange=hook}catch(e){st.textContent='Keyboard access is blocked here. Open the downloaded file in Chrome instead; on-screen keys still work.'}});
+let gotMidi=false;
+function onMsg(e){if(!gotMidi&&e.data[0]<0xf0){gotMidi=true;$('#mstat').textContent='Receiving notes from: '+(e.target&&e.target.name||'keyboard')}const [s,d1,d2]=e.data,c=s&0xf0;if(c===0x90&&d2>0)press(d1,'midi',d2/127);else if(c===0x80||(c===0x90&&d2===0))release(d1)}
+
+function handle(m){if(S.mode==='play')$('#lastn').textContent=flat(m)+'  ('+SARL[(m%12-S.tonic+12)%12]+')';else if(S.mode==='quiz')qCheck(m);else if(S.mode==='scale')scCheck(m);else if(S.mode==='song')sgCheck(m)}
+
+let q={pc:-1,score:0,streak:0,miss:false};
+function qNext(){let p;do{p=Math.floor(Math.random()*12)}while(p===q.pc);q.pc=p;q.miss=false;const sh=S.label==='s'?'s':S.label==='l'?'l':(Math.random()<.5?'l':'s');$('#qn').textContent=sh==='l'?LET[p]:SARL[(p-S.tonic+12)%12];$('#qf').textContent='';hint(null)}
+function qCheck(m){const f=$('#qf');if(m%12===q.pc){if(!q.miss){q.score++;q.streak++;if(q.streak>S.best){S.best=q.streak;save()}}f.className='fb okc';f.textContent='Correct: '+LET[q.pc]+' is '+SARL[(q.pc-S.tonic+12)%12];qStats();setTimeout(qNext,650)}else{q.miss=true;q.streak=0;flash(m,'bad');f.className='fb badc';f.textContent='That was '+LET[m%12]+'. The green key is the answer.';hint({pc:q.pc});qStats()}}
+function qStats(){$('#qs').textContent=q.score;$('#qst').textContent=q.streak;$('#qb').textContent=S.best}
+$('#qskip').addEventListener('click',()=>{q.streak=0;qStats();qNext()});
+
+let sc={seq:[],i:0,err:0,t0:0};
+function scBuild(){const iv=SCALES[S.scale]||SCALES['Bhairavi'],t=base()+S.tonic,up=iv.map(x=>t+x).concat(t+12);sc={seq:S.dir==='up'?up:S.dir==='down'?up.slice().reverse():up.concat(up.slice(0,-1).reverse()),i:0,err:0,t0:0};scShow()}
+function scShow(){$('#scseq').innerHTML=sc.seq.map((m,i)=>`<span class="chip${i<sc.i?' done':i===sc.i?' now':''}">${flat(m)}</span>`).join('');const st=$('#scstat');if(sc.i>=sc.seq.length){const secs=Math.round((Date.now()-sc.t0)/1000),k=S.scale+'|'+S.dir,best=S.bestScale[k];const rec=sc.err===0&&(!best||secs<best);if(rec){S.bestScale[k]=secs;save()}st.className='fb okc';st.textContent=`Done in ${secs}s with ${sc.err} mistake${sc.err===1?'':'s'}.`+(rec?' New clean best!':best?` Clean best: ${best}s.`:'');hint(null)}else{st.className='fb';st.textContent=`Note ${sc.i+1} of ${sc.seq.length} · mistakes ${sc.err}`;hint({m:sc.seq[sc.i]})}}
+function scCheck(m){if(sc.i>=sc.seq.length)return;if(!sc.t0)sc.t0=Date.now();if(same(m,sc.seq[sc.i]))sc.i++;else{sc.err++;flash(m,'bad')}scShow()}
+function playSeq(ms){const a=A();if(!a)return;const t=a.currentTime+.1,d=60/S.bpm;ms.forEach((m,k)=>{tone(m,.8,t+k*d);setTimeout(()=>flash(m,'on',Math.min(300,d*900)),(k*d+.1)*1000)})}
+$('#screstart').addEventListener('click',scBuild);
+$('#scplay').addEventListener('click',()=>playSeq(sc.seq));
+
+const LP={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function parse(txt,fmt){const lines=[];let cap=[];const lo=base();for(const raw of String(txt).split('\n')){const line=raw.trim();if(!line)continue;const c=line.replace(/[\s,|]/g,'');let notes=null;if(fmt==='l'&&/^([A-G][#b]?[+\-]*)+$/.test(c))notes=[...c.matchAll(/([A-G])([#b]?)([+\-]*)/g)].map(x=>{const o=(x[3].match(/\+/g)||[]).length-(x[3].match(/-/g)||[]).length;return{m:lo+LP[x[1]]+(x[2]==='#'?1:x[2]==='b'?-1:0)+12*o,t:x[0]}});else if(fmt==='s'&&/^(\.?[SrRgGmMPdDnN]'*)+$/.test(c))notes=[...c.matchAll(/(\.?)([SrRgGmMPdDnN])('*)/g)].map(x=>({m:lo+S.tonic+SAR.indexOf(x[2])+12*x[3].length-(x[1]?12:0),t:x[0]}));if(notes&&notes.length){lines.push({cap:cap.join(' / '),notes});cap=[]}else cap.push(line)}return lines}
+let sg={lines:[],li:0,i:0,err:0};
+function allSongs(){return Object.assign({},SAMPLES,S.songs)}
+function fillSongs(){const all=allSongs();$('#songs').innerHTML=Object.keys(all).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');if(!all[S.cur])S.cur=Object.keys(all)[0];$('#songs').value=S.cur}
+function loadSong(n){const s=allSongs()[n];if(!s)return;S.cur=n;save();$('#stext').value=s.t;$('#fmt').value=s.f;$('#sname').value=n.startsWith('Sample: ')?'':n;songBuild()}
+function songBuild(){const keep=sg.li;sg={lines:parse($('#stext').value,$('#fmt').value),li:0,i:0,err:0};if(keep<sg.lines.length)sg.li=keep;$('#serr').textContent=sg.lines.length?'':'No note lines found. Check the format setting and the notation help below.';sgShow()}
+function sgShow(){const L=sg.lines[sg.li];if(!L){$('#scap').textContent='';$('#sseq').innerHTML='';$('#sstat').textContent='';hint(null);return}$('#scap').textContent=L.cap;$('#sseq').innerHTML=L.notes.map((n,i)=>`<span class="chip${i<sg.i?' done':i===sg.i?' now':''}">${esc(n.t)}</span>`).join('');const st=$('#sstat');if(sg.i>=L.notes.length){st.className='fb okc';st.textContent=sg.li<sg.lines.length-1?`Line ${sg.li+1} done with ${sg.err} mistake${sg.err===1?'':'s'}. Next line coming up.`:`Song done! ${sg.err} mistake${sg.err===1?'':'s'} on the last line.`;hint(null)}else{st.className='fb';st.textContent=`Line ${sg.li+1} of ${sg.lines.length} · note ${sg.i+1} of ${L.notes.length} · mistakes ${sg.err}`;hint({m:L.notes[sg.i].m})}}
+function sgCheck(m){const L=sg.lines[sg.li];if(!L||sg.i>=L.notes.length)return;if(same(m,L.notes[sg.i].m)){sg.i++;if(sg.i>=L.notes.length&&sg.li<sg.lines.length-1)setTimeout(()=>{if(sg.i>=sg.lines[sg.li].notes.length){sg.li++;sg.i=0;sg.err=0;sgShow()}},1100)}else{sg.err++;flash(m,'bad')}sgShow()}
+const goLine=d=>{if(!sg.lines.length)return;sg.li=Math.max(0,Math.min(sg.lines.length-1,sg.li+d));sg.i=0;sg.err=0;sgShow()};
+$('#sprev').addEventListener('click',()=>goLine(-1));$('#snext').addEventListener('click',()=>goLine(1));
+$('#srestart').addEventListener('click',()=>goLine(0));
+$('#splay').addEventListener('click',()=>{const L=sg.lines[sg.li];if(L)playSeq(L.notes.map(n=>n.m))});
+$('#songs').addEventListener('change',e=>{sg.li=0;loadSong(e.target.value)});
+$('#sload').addEventListener('click',()=>{sg.li=0;songBuild()});
+$('#fmt').addEventListener('change',()=>{sg.li=0;songBuild()});
+$('#sname').addEventListener('input',()=>$('#serr').textContent='');
+$('#ssave').addEventListener('click',()=>{const n=$('#sname').value.trim(),e=$('#serr');if(!n){e.textContent='Give the song a name first.';return}if(n.startsWith('Sample: ')){e.textContent='Names starting with "Sample:" are reserved. Pick another name.';return}if(!$('#stext').value.trim()){e.textContent='Paste some notation first.';return}S.songs[n]={f:$('#fmt').value,t:$('#stext').value};S.cur=n;save();fillSongs();e.textContent='';songBuild()});
+$('#sdel').addEventListener('click',()=>{const n=$('#songs').value,e=$('#serr');if(!S.songs[n]){e.textContent='Samples can\'t be deleted; pick one of your saved songs.';return}delete S.songs[n];save();fillSongs();loadSong($('#songs').value)});
+
+let met={on:false,next:0,beat:0,timer:0};
+function dots(){$('#beats-dots').innerHTML='<i></i>'.repeat(S.beats)}
+function lit(b){$$('#beats-dots i').forEach((e,k)=>e.classList.toggle('lit',k===b))}
+function metTick(){const a=A();if(!a)return;while(met.next<a.currentTime+.12){const b=met.beat%S.beats;click(met.next,b===0);setTimeout(()=>met.on&&lit(b),Math.max(0,(met.next-a.currentTime)*1000));met.next+=60/S.bpm;met.beat++}}
+$('#metgo').addEventListener('click',()=>{const a=A();if(!a)return;met.on=!met.on;const btn=$('#metgo');btn.setAttribute('aria-pressed',met.on);btn.textContent=met.on?'Stop':'Start';clearInterval(met.timer);if(met.on){met.next=a.currentTime+.05;met.beat=0;met.timer=setInterval(metTick,25)}else lit(-1)});
+const setBpm=v=>{S.bpm=Math.max(30,Math.min(240,Math.round(+v||72)));$('#bpm').value=S.bpm;save()};
+$('#bpm').addEventListener('change',e=>setBpm(e.target.value));
+$('#bdown').addEventListener('click',()=>setBpm(S.bpm-4));$('#bup').addEventListener('click',()=>setBpm(S.bpm+4));
+$('#beats').addEventListener('change',e=>{S.beats=+e.target.value;save();dots()});
+
+function detect(b,sr){let r=0;for(let i=0;i<b.length;i++)r+=b[i]*b[i];if(Math.sqrt(r/b.length)<.012)return -1;const W=b.length>>1,d=new Float32Array(W);for(let t=1;t<W;t++){let s=0;for(let i=0;i<W;i++){const k=b[i]-b[i+t];s+=k*k}d[t]=s}let run=0;d[0]=1;for(let t=1;t<W;t++){run+=d[t];d[t]=run?d[t]*t/run:1}const lo=Math.max(2,Math.floor(sr/1100)),hi=Math.min(W-2,Math.floor(sr/70));let tau=-1;for(let t=lo;t<hi;t++){if(d[t]<.15){while(t+1<hi&&d[t+1]<d[t])t++;tau=t;break}}if(tau<0)return -1;const x0=d[tau-1],x1=d[tau],x2=d[tau+1],den=x0+x2-2*x1;return sr/(den?tau+(x0-x2)/(2*den):tau)}
+let ls={an:null,src:null,stream:null,elSrc:null,url:'',timer:0,buf:null,cand:-1,cnt:0,last:-1,gap:true,miss:0};
+function lStop(){clearInterval(ls.timer);ls.timer=0;ls.stream?.getTracks().forEach(t=>t.stop());ls.stream=null;try{ls.src&&ls.an&&ls.src.disconnect(ls.an)}catch(e){}ls.src=null;$('#lmic').textContent='Use microphone';$('#lstat').textContent='Not listening.';$('#laudio').pause()}
+function lStart(src,a){ls.an=a.createAnalyser();ls.an.fftSize=2048;ls.buf=new Float32Array(2048);src.connect(ls.an);ls.src=src;ls.cand=-1;ls.cnt=0;ls.gap=true;ls.timer=setInterval(lTick,45)}
+function lTick(){if(!ls.an)return;ls.an.getFloatTimeDomainData(ls.buf);const f=detect(ls.buf,ac.sampleRate);if(f<0){ls.cnt=0;ls.cand=-1;if(++ls.miss>3){ls.gap=true;$('#lnote').textContent='—'}return}ls.miss=0;const mf=69+12*Math.log2(f/440),m=Math.round(mf),c=Math.round((mf-m)*100);$('#lnote').textContent=flat(m)+'  ('+SARL[(m%12-S.tonic+12)%12]+')';$('#lneedle').style.left=(50+c)+'%';$('#lcents').textContent=c===0?'In tune':Math.abs(c)+' cents '+(c<0?'flat':'sharp');if(m===ls.cand)ls.cnt++;else{ls.cand=m;ls.cnt=1}if(ls.cnt===+$('#lhold').value&&(m!==ls.last||ls.gap)){ls.last=m;ls.gap=false;addTok(m);flash(m,'on',200)}}
+function addTok(m){const ta=$('#ltext'),tok=lab(m,$('#lfmt').value);ta.value+=(ta.value&&!/\n$/.test(ta.value)?' ':'')+tok;S.lcap=ta.value;save()}
+$('#lmic').addEventListener('click',async()=>{if(ls.stream){lStop();return}const a=A();if(!a)return;lStop();try{const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});ls.stream=s;lStart(a.createMediaStreamSource(s),a);$('#lmic').textContent='Stop microphone';$('#lstat').textContent='Listening to the microphone. Sing or play one note at a time.'}catch(e){$('#lstat').textContent='The microphone is blocked here. Open the downloaded file in Chrome, or load an audio file instead.'}});
+$('#lfile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const a=A();if(!a)return;lStop();const au=$('#laudio');if(ls.url)URL.revokeObjectURL(ls.url);ls.url=URL.createObjectURL(f);au.src=ls.url;au.hidden=false;au.defaultPlaybackRate=au.playbackRate=+$('#lspeed').value;if(!ls.elSrc){ls.elSrc=a.createMediaElementSource(au);ls.elSrc.connect(a.destination)}lStart(ls.elSrc,a);$('#lstat').textContent='Press play on the file. Notes are written as it plays.'});
+$('#lspeed').addEventListener('change',e=>{const au=$('#laudio');au.defaultPlaybackRate=au.playbackRate=+e.target.value});
+$('#ltext').addEventListener('input',e=>{S.lcap=e.target.value;save()});
+$('#lline').addEventListener('click',()=>{const ta=$('#ltext');if(ta.value&&!/\n$/.test(ta.value))ta.value+='\n';ls.gap=true;S.lcap=ta.value;save()});
+$('#lundo').addEventListener('click',()=>{const ta=$('#ltext');ta.value=ta.value.replace(/[ \t]*\S+\s*$/,'');S.lcap=ta.value;save()});
+$('#lclear').addEventListener('click',()=>{$('#ltext').value='';S.lcap='';save()});
+$('#lsend').addEventListener('click',()=>{const t=$('#ltext').value.trim();if(!t){$('#lstat').textContent='No notes yet. Sing or play something first.';return}$('#stext').value=t;$('#fmt').value=$('#lfmt').value;$('#sname').value='';sg.li=0;setMode('song')});
+$('#ltext').value=S.lcap||'';
+
+function refresh(){save();draw();if(S.mode==='scale')scBuild();if(S.mode==='song')songBuild();if(S.mode==='quiz')qNext()}
+$('#tonic').innerHTML=LET.map((n,i)=>`<option value="${i}">${n}</option>`).join('');
+$('#scale').innerHTML=Object.keys(SCALES).map(n=>`<option>${esc(n)}</option>`).join('');
+$('#label').value=S.label;$('#tonic').value=S.tonic;$('#sustain').checked=S.sustain;$('#any').checked=S.any;$('#echo').checked=S.echo;$('#bpm').value=S.bpm;$('#beats').value=S.beats;$('#scale').value=S.scale;$('#dir').value=S.dir;
+$('#label').addEventListener('change',e=>{S.label=e.target.value;refresh()});
+$('#tonic').addEventListener('change',e=>{S.tonic=+e.target.value;refresh()});
+$('#odown').addEventListener('click',()=>{if(S.oct>1){S.oct--;refresh()}});
+$('#oup').addEventListener('click',()=>{if(S.oct<5){S.oct++;refresh()}});
+$('#sustain').addEventListener('change',e=>{S.sustain=e.target.checked;save()});
+$('#any').addEventListener('change',e=>{S.any=e.target.checked;save()});
+$('#echo').addEventListener('change',e=>{S.echo=e.target.checked;save()});
+$('#scale').addEventListener('change',e=>{S.scale=e.target.value;save();scBuild()});
+$('#dir').addEventListener('change',e=>{S.dir=e.target.value;save();scBuild()});
+
+function setMode(md){if(md!=='listen'&&ls.timer)lStop();S.mode=md;save();$$('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.mode===md));$$('.panel').forEach(p=>p.hidden=p.id!=='p-'+md);hint(null);if(md==='quiz'){qNext();qStats()}if(md==='scale')scBuild();if(md==='song')songBuild()}
+$$('.tab').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+
+fillSongs();const cs=allSongs()[S.cur];if(cs){$('#stext').value=cs.t;$('#fmt').value=cs.f;$('#sname').value=S.cur.startsWith('Sample: ')?'':S.cur}
+dots();draw();setMode(['play','quiz','scale','song','listen'].includes(S.mode)?S.mode:'play');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
